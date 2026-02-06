@@ -1,0 +1,89 @@
+// AI Tomodachi - データベーススキーマ
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// コンパニオン（AI生命体）
+model Companion {
+  id           String          @id @default(cuid())
+  name         String
+  hunger       Int             @default(30)
+  mood         Int             @default(70)
+  weight       Int             @default(50)
+  intelligence Int             @default(50)
+  addiction    Int             @default(0)
+  health       Int             @default(100)
+  isDead       Boolean         @default(false)
+  deathCause   String?
+  lastTickAt   DateTime        @default(now())
+  createdAt    DateTime        @default(now())
+  gifts        ItemGift[]
+  inventory    InventoryItem[]
+  messages     Message[]
+}
+
+// アイテム定義
+model Item {
+  id          String          @id @default(cuid())
+  name        String
+  price       Int
+  category    String
+  description String
+  effects     String          // JSON文字列
+  isPlaceable Boolean         @default(false)
+  gifts       ItemGift[]
+  inventory   InventoryItem[]
+  transactions Transaction[]
+}
+
+// アイテムギフト履歴
+model ItemGift {
+  id          String    @id @default(cuid())
+  companionId String
+  itemId      String
+  giftedAt    DateTime  @default(now())
+  companion   Companion @relation(fields: [companionId], references: [id])
+  item        Item      @relation(fields: [itemId], references: [id])
+}
+
+// インベントリ（設置型アイテム）
+model InventoryItem {
+  id          String    @id @default(cuid())
+  companionId String
+  itemId      String
+  isActive    Boolean   @default(true)
+  companion   Companion @relation(fields: [companionId], references: [id])
+  item        Item      @relation(fields: [itemId], references: [id])
+}
+
+// ウォレット
+model Wallet {
+  id      String @id @default(cuid())
+  balance Int    @default(1000)
+}
+
+// 取引履歴
+model Transaction {
+  id        String   @id @default(cuid())
+  amount    Int
+  itemId    String?
+  type      String   // "charge" | "purchase"
+  createdAt DateTime @default(now())
+  item      Item?    @relation(fields: [itemId], references: [id])
+}
+
+// 会話履歴
+model Message {
+  id          String    @id @default(cuid())
+  companionId String
+  role        String    // "user" | "assistant"
+  content     String
+  createdAt   DateTime  @default(now())
+  companion   Companion @relation(fields: [companionId], references: [id])
+}
